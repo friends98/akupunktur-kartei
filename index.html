@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Akupunktur-Kartei (Prototyp)</title>
+<meta name="claude:search" content="Lokale Patientenkartei für Akupunktur: Anamnese mit Ja/Nein-Fragen und Dropdowns, TCM-Syndromvorschlag, Punktevorschlag getrennt nach Standard, lokal und Fern, Sitzungsverlauf mit Export. Prototyp, Daten nur im Browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fafaf8;--fg:#1f2328;--mut:#6b7280;--card:#fff;--bd:#d9dbe0;--ac:#0f766e;--acf:#fff;--S:#2563eb;--L:#15803d;--F:#b45309;--warn:#fef3c7;--red:#fee2e2;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16181c;--fg:#e8e9ec;--mut:#9aa0aa;--card:#20232a;--bd:#363a43;--ac:#2dd4bf;--acf:#06201c;--S:#7aa7ff;--L:#4ade80;--F:#fbbf24;--warn:#3a2f10;--red:#451a1a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16181c;--fg:#e8e9ec;--mut:#9aa0aa;--card:#20232a;--bd:#363a43;--ac:#2dd4bf;--acf:#06201c;--S:#7aa7ff;--L:#4ade80;--F:#fbbf24;--warn:#3a2f10;--red:#451a1a;color-scheme:dark}
+html,body{margin:0}body{background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:12px}h1{font-size:20px;margin:4px 0}h3{margin:0 0 8px;font-size:15px}h4{margin:12px 0 6px;font-size:13px}
+.mut{color:var(--mut);font-size:13px}.grid{display:grid;gap:12px;grid-template-columns:1fr}@media(min-width:760px){.grid{grid-template-columns:220px 1fr}}
+section,.card,aside{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:10px}
+label{display:block;font-size:13px;color:var(--mut);margin:6px 0}input,select,textarea,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:7px 9px;max-width:100%}
+textarea,input[type=text]{width:100%;box-sizing:border-box}button{cursor:pointer}button.pri{background:var(--ac);color:var(--acf);border-color:var(--ac);font-weight:600;padding:10px 14px;margin-top:8px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}label.ck{display:flex;gap:6px;align-items:center;color:var(--fg);font-size:14px}
+.yn{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--bd)}.yn button{min-width:56px}.yn button.on{background:var(--ac);color:var(--acf);border-color:var(--ac)}
+details summary{cursor:pointer;font-weight:600;padding:5px 0}
+.pl{display:block;width:100%;text-align:left;margin-bottom:5px}.pl.on{border-color:var(--ac);outline:1px solid var(--ac)}
+.tabs{display:flex;gap:6px;margin:8px 0}.tabs button.on{background:var(--ac);color:var(--acf);border-color:var(--ac)}
+.warn{background:var(--warn);border-radius:8px;padding:7px 10px;margin:6px 0;font-size:13px}.warn.red{background:var(--red)}
+.sy{display:grid;grid-template-columns:1fr 70px 24px;gap:8px;align-items:center;margin:4px 0}.bar{height:8px;background:var(--bd);border-radius:4px}.bar i{display:block;height:100%;background:var(--ac);border-radius:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{padding:5px 9px;border-radius:16px}.chip.on{background:var(--ac);color:var(--acf);border-color:var(--ac)}.chip.bad{border-style:dashed;border-color:var(--F)}.chip small{opacity:.8}
+.tag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:10px;border:1px solid currentColor}.tag.Standard{color:var(--S)}.tag.Lokal{color:var(--L)}.tag.Fern{color:var(--F)}.tag.Zusatz{color:var(--mut)}
+.fp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--bd)}
+</style></head><body><div class="wrap">
+<h1>Akupunktur-Kartei <span class="mut">Prototyp</span></h1>
+<p class="mut">Daten liegen nur in diesem Browser. Bitte nur Kürzel statt Klarnamen verwenden. Vorschläge sind Entscheidungshilfe, die ärztliche Beurteilung bleibt bei dir.</p>
+<div class="grid"><aside id="side"></aside><main id="main"></main></div>
+<details><summary>Export / Import (Backup)</summary><p class="mut">Export erscheint im Textfeld zum Kopieren. Für den Import JSON einfügen.</p>
+<button data-a="expj">JSON exportieren</button> <button data-a="expc">CSV exportieren</button> <button data-a="imp">JSON importieren</button>
+<textarea id="io" rows="6"></textarea></details></div>
+<script>
+const SY={LQS:"Leber-Qi-Stagnation",QBS:"Qi-/Blut-Stagnation (Stase)",BI:"Bi-Syndrom (Wind-Kälte-Feuchtigkeit)",NL:"Nieren-Leere",MQ:"Milz-Qi-Schwäche",SF:"Schleim-Feuchtigkeit",MH:"Magen-Hitze",NR:"Nahrungsretention",LY:"Leber-Yang-Aufsteigen",WK:"Äußerer Wind-Kälte",QBL:"Qi-/Blut-Schwäche"};
+const ST={LQS:["Le 3","Di 4","Pe 6","Gb 34"],QBS:["Di 4","Le 3","Mi 10","Bl 17"],BI:["Gb 39","Gb 34","Mi 9","Bl 12"],NL:["Ni 3","Bl 23","Bl 52","Du 4"],MQ:["Ma 36","Mi 3","Bl 20","Ren 12"],SF:["Mi 9","Ma 40","Ren 9","Bl 22"],MH:["Ma 44","Di 11","Ma 21","Pe 6"],NR:["Ren 13","Ma 21","Ma 36","Ma 44"],LY:["Le 3","Gb 20","Gb 43","Ni 3"],WK:["Gb 20","Du 16","Lu 7","Di 4"],QBL:["Ma 36","Mi 6","Bl 20","Bl 17"]};
+const AR={Bewegungsapparat:{BI:1,QBS:1,NL:1},Verdauung:{MQ:1,LQS:1,SF:1,MH:1,NR:1},Kopfschmerz:{LY:1,WK:1,QBL:1,SF:1,QBS:1},Sonstiges:{}};
+const Q=[["q1","Schmerz stechend, punktuell fixiert",{QBS:3},"Bewegung"],["q2","Nachts schlimmer / Ruheschmerz",{QBS:2,NL:1},"Bewegung"],["q3","Wandernder Schmerz",{BI:3},"Bewegung"],["q4","Besser durch Wärme, schlimmer durch Kälte",{BI:2,WK:1,MQ:1},"Bewegung"],["q5","Schweregefühl / Schwellung",{SF:2,BI:2},"Bewegung"],["q6","Wetterabhängig",{BI:2},"Bewegung"],["q7","Kreuz-/Knieschwäche, besser in Ruhe",{NL:3},"Bewegung"],
+["q10","Weicher Stuhl / Durchfall",{MQ:3,SF:1},"Verdauung"],["q11","Blähungen, Völlegefühl",{LQS:2,MQ:1,NR:2},"Verdauung"],["q12","Appetitlosigkeit",{MQ:2,NR:1},"Verdauung"],["q13","Sodbrennen / Reflux",{MH:2,LQS:2},"Verdauung"],["q14","Starker Durst, Heißhunger",{MH:3},"Verdauung"],["q15","Saures Aufstoßen, besser nach Erbrechen",{NR:3},"Verdauung"],["q21","Verstopfung, harter Stuhl",{MH:2,LQS:1},"Verdauung"],
+["q16","Pochend / pulsierend, Schläfe oder Auge",{LY:3},"Kopf"],["q17","Schwindel",{LY:2,SF:2,QBL:2},"Kopf"],["q18","Nackensteife nach Zugluft, Frösteln",{WK:4},"Kopf"],["q20","Übelkeit, Benommenheit, Schleimgefühl",{SF:3},"Kopf"],
+["q8","Verschlechterung durch Stress / Ärger",{LQS:3,LY:2},"Allg"],["q22","Reizbar, Brustspannen, Seufzen",{LQS:3},"Allg"],["q9","Müdigkeit, geringe Belastbarkeit",{MQ:2,QBL:2,NL:1},"Allg"],["q19","Blass, Herzklopfen, Konzentrationsschwäche",{QBL:3},"Allg"]];
+const G={Bewegung:"Schmerz & Bewegung",Verdauung:"Verdauung",Kopf:"Kopf & Schwindel",Allg:"Allgemein"},AG={Bewegungsapparat:"Bewegung",Verdauung:"Verdauung",Kopfschmerz:"Kopf"};
+const Z={"blass":{QBL:2,MQ:2},"rot":{MH:2,LY:2},"livide / dunkel":{QBS:3},"geschwollen, Zahnabdrücke":{MQ:3,SF:1}};
+const B={"dünn weiß":{},"dick weiß, schmierig":{SF:3},"gelb":{MH:3},"gelb, schmierig":{SF:2,MH:2},"fehlend / geschält":{NL:2}};
+const Pu={"saitenförmig":{LQS:3,LY:2},"schlüpfrig":{SF:3},"schwach / leer":{MQ:2,QBL:2,NL:2},"oberflächlich":{WK:3,BI:1},"tief":{NL:2},"schnell":{MH:2,LY:1},"rau":{QBS:3}};
+const LO={Bewegungsapparat:{"HWS / Nacken":{l:["Gb 20","Bl 10","Gb 21"],f:["Dü 3","Bl 60","Lu 7"]},BWS:{l:["Bl 15","Bl 17","Du 9"],f:["Dü 3","Bl 40"]},LWS:{l:["Bl 23","Bl 25","Du 3","Ex-B2"],f:["Bl 40","Bl 60","Dü 3"]},Schulter:{l:["Di 15","3E 14","Dü 10"],f:["Ma 38","Gb 34"]},Ellbogen:{l:["Di 11","Lu 5","3E 10"],f:["Di 4","Lu 7"]},"Hand / Handgelenk":{l:["3E 4","Di 5","Pe 7","Dü 4"],f:["Di 4","Pe 6"]},Hüfte:{l:["Gb 30","Gb 29","Bl 54"],f:["Gb 34","Bl 40"]},Knie:{l:["Ma 35","Ex-LE4","Mi 9"],f:["Ma 36","Bl 40","Gb 34"]},Sprunggelenk:{l:["Gb 40","Ma 41","Bl 60"],f:["Gb 34","Ma 36"]}},
+Verdauung:{"Oberbauch / Magen":{l:["Ren 12","Ma 21","Bl 21"],f:["Pe 6","Ma 36","Mi 4"]},"Unterbauch / Darm":{l:["Ma 25","Ren 6","Bl 25"],f:["Ma 37","Ma 36","Mi 6"]},Allgemein:{l:["Ren 12","Ma 25","Bl 21"],f:["Ma 36","Pe 6"]}},
+Kopfschmerz:{Stirn:{l:["Ex-HN3","Ma 8","Bl 2"],f:["Di 4","Ma 44"]},"Schläfe / einseitig":{l:["Ex-HN5","Gb 8","3E 23"],f:["Gb 41","3E 5","Le 3"]},Scheitel:{l:["Du 20","Ex-HN1"],f:["Le 3","Bl 60"]},Hinterkopf:{l:["Gb 20","Bl 10","Du 16"],f:["Bl 60","Dü 3","Lu 7"]}},Sonstiges:{Sonstiges:{l:[],f:[]}}};
+const PN={};"Le 3=Taichong;Di 4=Hegu;Pe 6=Neiguan;Gb 34=Yanglingquan;Mi 10=Xuehai;Bl 17=Geshu;Gb 39=Xuanzhong;Mi 9=Yinlingquan;Bl 12=Fengmen;Ni 3=Taixi;Bl 23=Shenshu;Bl 52=Zhishi;Du 4=Mingmen;Ma 36=Zusanli;Mi 3=Taibai;Bl 20=Pishu;Ren 12=Zhongwan;Ma 40=Fenglong;Ren 9=Shuifen;Bl 22=Sanjiaoshu;Ma 44=Neiting;Di 11=Quchi;Ma 21=Liangmen;Ren 13=Shangwan;Gb 20=Fengchi;Gb 43=Xiaxi;Du 16=Fengfu;Lu 7=Lieque;Mi 6=Sanyinjiao;Gb 21=Jianjing;Bl 10=Tianzhu;Dü 3=Houxi;Bl 60=Kunlun;Bl 40=Weizhong;Bl 25=Dachangshu;Du 3=Yaoyangguan;Ex-B2=Huatuojiaji;Bl 15=Xinshu;Du 9=Zhiyang;Di 15=Jianyu;3E 14=Jianliao;Dü 10=Naoshu;Lu 5=Chize;3E 10=Tianjing;3E 4=Yangchi;Di 5=Yangxi;Pe 7=Daling;Dü 4=Wangu;Gb 30=Huantiao;Gb 29=Juliao;Bl 54=Zhibian;Ma 35=Dubi;Ex-LE4=Neixiyan;Gb 40=Qiuxu;Ma 41=Jiexi;Ex-HN3=Yintang;Ma 8=Touwei;Bl 2=Zanzhu;Ex-HN5=Taiyang;Gb 8=Shuaigu;3E 23=Sizhukong;Du 20=Baihui;Ex-HN1=Sishencong;Ma 25=Tianshu;Ren 6=Qihai;Bl 21=Weishu;Ma 37=Shangjuxu;Mi 4=Gongsun;Gb 41=Zulinqi;3E 5=Waiguan;Ma 38=Tiaokou".split(";").forEach(x=>{const[a,b]=x.split("=");PN[a]=b});
+const PREG=["Di 4","Mi 6","Bl 60","Gb 21","Ren 6","Ma 25","Bl 25"];
+const RF={Kopfschmerz:["Plötzlicher stärkster Kopfschmerz","Neurologische Ausfälle (Sehen, Sprache, Lähmung)","Fieber mit Nackensteife","Erstmals nach dem 50. Lebensjahr","Kopftrauma"],Bewegungsapparat:["Trauma / Verdacht auf Fraktur","Lähmung, Reithosenanästhesie, Blasen-/Mastdarmstörung","Fieber, Gewichtsverlust, Tumoranamnese","Rotes, überwärmtes, geschwollenes Gelenk"],Verdauung:["Blut im Stuhl / Teerstuhl","Ungewollter Gewichtsverlust","Akutes Abdomen / Abwehrspannung","Anhaltendes Erbrechen, Fieber"],Sonstiges:["Fieber, Gewichtsverlust, Nachtschweiß","Akute neurologische Symptome"]};
+const TD={Standard:"Kombination der gewählten Syndrome",Lokal:"am Ort der Beschwerde",Fern:"distale Punkte / Fernpunkte"};
+const NRS="0 1 2 3 4 5 6 7 8 9 10".split(" "),DA=["akut (unter 6 Wochen)","subakut (6–12 Wochen)","chronisch (über 12 Wochen)"];
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const o=(a,v)=>a.map(x=>`<option ${x===v?"selected":""}>${esc(x)}</option>`).join("");
+let DB={patients:[]},cur=null,view="neu",D=null,arm=false;
+try{DB=JSON.parse(localStorage.getItem("akup1"))||DB}catch(e){}
+const store=()=>{try{localStorage.setItem("akup1",JSON.stringify(DB))}catch(e){}};
+const pt=()=>DB.patients.find(x=>x.id===cur);
+const nd=()=>({area:"Bewegungsapparat",loc:"",nrs:"",dauer:"",text:"",fl:{},z:"",b:"",p:"",rf:{},rfok:false,dx:{},sel:{},ex:[],sides:{},dxText:"",note:""});
+function score(){const s={},add=w=>{for(const k in w)s[k]=(s[k]||0)+w[k]};Q.forEach(q=>{if(D.fl[q[0]])add(q[2])});add(Z[D.z]||{});add(B[D.b]||{});add(Pu[D.p]||{});if(Object.keys(s).length)add(AR[D.area]||{});return Object.entries(s).sort((a,b)=>b[1]-a[1])}
+function sugg(){const m={},a=(c,t)=>(m[c]=m[c]||new Set).add(t);Object.keys(D.dx).filter(k=>D.dx[k]).forEach(k=>ST[k].forEach(c=>a(c,"Standard")));const L=(LO[D.area]||{})[D.loc];if(L){L.l.forEach(c=>a(c,"Lokal"));L.f.forEach(c=>a(c,"Fern"))}return m}
+function render(){$("#side").innerHTML=`<button class="pri" style="width:100%;margin:0 0 8px" data-a="newpat">+ Neuer Patient</button>`+DB.patients.map(p=>`<button class="pl ${p.id===cur?"on":""}" data-a="pat" data-k="${p.id}"><b>${esc(p.k)}</b> <span class="mut">${p.sessions.length} Sitz.</span></button>`).join("")||"";
+if(!cur){$("#main").innerHTML=`<section><h3>Neue Kartei</h3><div class="row"><label>Kürzel / Pseudonym<input type="text" id="nk"></label><label>Geburtsjahr<input type="text" id="nj" inputmode="numeric"></label></div><label>Hinweise (z. B. Allergien, Metall)<input type="text" id="nh"></label><label class="ck"><input type="checkbox" id="n1"> Schwangerschaft</label><label class="ck"><input type="checkbox" id="n2"> Antikoagulation</label><label class="ck"><input type="checkbox" id="n3"> Herzschrittmacher</label><button class="pri" data-a="mk">Kartei anlegen</button></section>`;return}
+const p=pt();$("#main").innerHTML=`<section><h3>${esc(p.k)} <span class="mut">${esc(p.j||"")}</span></h3><div class="mut">${esc(p.h||"")}</div><div class="row">${[["preg","Schwangerschaft"],["antiko","Antikoagulation"],["pm","Herzschrittmacher"]].map(([k,l])=>`<label class="ck"><input type="checkbox" data-c="sf" data-k="${k}" ${p[k]?"checked":""}> ${l}</label>`).join("")}</div><button data-a="del">${arm?"Wirklich löschen? (nochmal klicken)":"Kartei löschen"}</button></section><div class="tabs"><button data-a="tab" data-k="neu" class="${view==="neu"?"on":""}">Neue Sitzung</button><button data-a="tab" data-k="verlauf" class="${view==="verlauf"?"on":""}">Verlauf (${p.sessions.length})</button></div>`+(view==="neu"?`<div id="frm"></div><div id="res"></div>`:verlauf(p));
+if(view==="neu"){$("#frm").innerHTML=form();upd()}}
+function form(){const locs=Object.keys(LO[D.area]||{});let h=`<section><h3>1 · Hauptbeschwerde</h3><div class="row"><label>Bereich<select data-c="area">${o(Object.keys(LO),D.area)}</select></label><label>Lokalisation<select data-c="loc"><option value="">–</option>${o(locs,D.loc)}</select></label><label>Schmerz (NRS)<select data-c="nrs"><option value="">–</option>${o(NRS,D.nrs)}</select></label><label>Dauer<select data-c="dauer"><option value="">–</option>${o(DA,D.dauer)}</select></label></div><label>Aktuelle Beschwerden (Freitext)<textarea data-i="text" rows="3">${esc(D.text)}</textarea></label></section>`;
+h+=`<section><h3>2 · Red Flags</h3>`+(RF[D.area]||[]).map((r,i)=>`<label class="ck"><input type="checkbox" data-c="rf" data-k="${i}" ${D.rf[i]?"checked":""}> ${esc(r)}</label>`).join("")+`</section>`;
+h+=`<section><h3>3 · Anamnese (Ja / Nein)</h3>`+Object.keys(G).map(g=>`<details ${g==="Allg"||g===AG[D.area]?"open":""}><summary>${G[g]}</summary>`+Q.filter(q=>q[3]===g).map(q=>`<div class="yn"><span>${q[1]}</span><button type="button" data-a="fl" data-k="${q[0]}" class="${D.fl[q[0]]?"on":""}">${D.fl[q[0]]?"Ja":"Nein"}</button></div>`).join("")+`</details>`).join("")+`<h4>Zunge und Puls</h4><div class="row"><label>Zungenkörper<select data-c="z"><option value="">–</option>${o(Object.keys(Z),D.z)}</select></label><label>Zungenbelag<select data-c="b"><option value="">–</option>${o(Object.keys(B),D.b)}</select></label><label>Puls<select data-c="p"><option value="">–</option>${o(Object.keys(Pu),D.p)}</select></label></div></section>`;return h}
+function upd(){if(!$("#res"))return;const p=pt(),m=sugg();for(const c in D.sel)if(!m[c]&&!D.ex.includes(c))delete D.sel[c];
+const sc=score(),rf=(RF[D.area]||[]).filter((r,i)=>D.rf[i]),w=[];
+if(p.preg)w.push("Schwangerschaft: gestrichelt markierte Punkte meiden.");if(p.antiko)w.push("Antikoagulation: flach stechen, danach Druck.");if(p.pm)w.push("Herzschrittmacher: keine Elektroakupunktur.");
+let h=w.map(x=>`<div class="warn">⚠ ${x}</div>`).join("");
+if(rf.length&&!D.rfok){$("#res").innerHTML=h+`<div class="warn red"><b>Red Flag:</b> ${rf.map(esc).join("; ")}. Erst abklären, daher kein Punktevorschlag. <button data-a="rfok">Abgeklärt, trotzdem fortfahren</button></div>`;return}
+h+=`<section><h3>4 · Syndromvorschlag</h3>`;
+if(!sc.length)h+=`<p class="mut">Noch keine Hinweise. Bitte Anamnese ausfüllen.</p>`;else{const mx=sc[0][1];h+=sc.slice(0,6).map(([k,v])=>`<div class="sy"><label class="ck"><input type="checkbox" data-c="dx" data-k="${k}" ${D.dx[k]?"checked":""}> <b>${SY[k]}</b></label><div class="bar"><i style="width:${Math.round(v/mx*100)}%"></i></div><span class="mut">${v}</span></div>`).join("")+`<button data-a="top" data-k="${sc[0][0]}">Top-Vorschlag übernehmen</button>`}
+const dn=Object.keys(D.dx).filter(k=>D.dx[k]).map(k=>SY[k]).join(", ");
+h+=`<label>Chinesische Diagnose (Freitext, anpassbar)<input type="text" data-i="dxText" value="${esc(D.dxText||dn)}"></label></section><section><h3>5 · Punktevorschlag</h3>`;
+const chip=c=>{const bad=p.preg&&PREG.includes(c);return`<button type="button" class="chip ${D.sel[c]?"on":""} ${bad?"bad":""}" data-a="pt" data-k="${esc(c)}">${esc(c)} <small>${PN[c]||""}</small>${bad?" ⚠":""}</button>`};
+if(!Object.keys(m).length)h+=`<p class="mut">Syndrom wählen und Lokalisation angeben.</p>`;
+["Standard","Lokal","Fern"].forEach(t=>{const cs=Object.keys(m).filter(c=>m[c].has(t));if(cs.length)h+=`<h4><span class="tag ${t}">${t}</span> ${TD[t]}</h4><div class="chips">${cs.map(chip).join("")}</div>`});
+h+=`<h4>Zusatzpunkt</h4><div class="row"><input type="text" id="xp" placeholder="z. B. Ahshi, Ex-HN3 oder Ma 36"><button data-a="addx">+ Hinzufügen</button></div>`;
+const ps=Object.keys(D.sel).filter(c=>D.sel[c]);
+h+=`<h4>Gewählt (${ps.length})</h4>`+ps.map(c=>`<div class="fp"><b>${esc(c)}</b> <small>${PN[c]||""}</small> ${[...(m[c]||["Zusatz"])].map(t=>`<span class="tag ${t}">${t}</span>`).join("")}${p.preg&&PREG.includes(c)?" ⚠ Schwangerschaft":""}<select data-c="side" data-k="${esc(c)}">${o(["bds","links","rechts"],D.sides[c]||"bds")}</select><button data-a="rm" data-k="${esc(c)}">✕</button></div>`).join("")+`<label>Notiz / Reaktion<textarea data-i="note" rows="2">${esc(D.note)}</textarea></label><button class="pri" data-a="save">Sitzung bestätigen und speichern</button></section>`;
+$("#res").innerHTML=h}
+function verlauf(p){const S=p.sessions;if(!S.length)return`<p class="mut">Noch keine Sitzungen.</p>`;const tr=S.filter(s=>s.nrs!=="").map(s=>s.nrs).join(" → ");
+return`<p><b>Schmerzverlauf (NRS):</b> ${tr||"–"}</p>`+[...S].reverse().map(s=>`<div class="card"><b>${s.d}</b> · ${esc(s.area)}${s.loc?" / "+esc(s.loc):""}${s.nrs!==""?" · NRS "+s.nrs:""}<br>${esc(s.text)}<br><span class="mut">Anamnese: ${esc(s.fl.join("; ")||"–")} | Zunge ${esc(s.z||"–")}, Belag ${esc(s.b||"–")}, Puls ${esc(s.p||"–")}</span><br><b>Diagnose:</b> ${esc(s.dxText||"–")}<br><b>Punkte:</b> <span class="chips">${s.pts.map(x=>`<span class="chip on">${esc(x.c)} <small>${x.t.map(t=>t[0]).join("")}${x.s==="bds"?"":" "+x.s}</small></span>`).join("")}</span>${s.note?`<br><span class="mut">${esc(s.note)}</span>`:""}</div>`).join("")+`<p class="mut">Legende: S = Standard, L = Lokal, F = Fern, Z = Zusatz</p>`}
+function csv(){const r=[["Kürzel","Datum","Bereich","Lokalisation","NRS","Dauer","Beschwerden","Zunge","Belag","Puls","Diagnose","Punkte","Notiz"]];DB.patients.forEach(p=>p.sessions.forEach(s=>r.push([p.k,s.d,s.area,s.loc,s.nrs,s.dauer,s.text,s.z,s.b,s.p,s.dxText,s.pts.map(x=>x.c+" ("+x.t.join("+")+", "+x.s+")").join(", "),s.note])));return r.map(a=>a.map(x=>'"'+String(x??"").replace(/"/g,'""')+'"').join(";")).join("\n")}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t)return;const a=t.dataset.a,k=t.dataset.k;
+if(a==="pat"){cur=k;view="neu";D=nd();arm=false;render()}
+else if(a==="newpat"){cur=null;render()}
+else if(a==="mk"){const n=$("#nk").value.trim();if(!n)return;const p={id:"p"+Date.now(),k:n,j:$("#nj").value.trim(),h:$("#nh").value.trim(),preg:$("#n1").checked,antiko:$("#n2").checked,pm:$("#n3").checked,sessions:[]};DB.patients.push(p);store();cur=p.id;view="neu";D=nd();render()}
+else if(a==="tab"){view=k;render()}
+else if(a==="del"){if(!arm){arm=true;render();return}DB.patients=DB.patients.filter(x=>x.id!==cur);cur=null;arm=false;store();render()}
+else if(a==="fl"){D.fl[k]=!D.fl[k];t.classList.toggle("on",!!D.fl[k]);t.textContent=D.fl[k]?"Ja":"Nein";upd()}
+else if(a==="rfok"){D.rfok=true;upd()}
+else if(a==="top"){D.dx[k]=true;ST[k].forEach(c=>D.sel[c]=true);upd()}
+else if(a==="pt"){D.sel[k]=!D.sel[k];upd()}
+else if(a==="rm"){delete D.sel[k];D.ex=D.ex.filter(c=>c!==k);upd()}
+else if(a==="addx"){const v=$("#xp").value.trim();if(!v)return;if(!D.ex.includes(v))D.ex.push(v);D.sel[v]=true;upd()}
+else if(a==="save"){const p=pt(),m=sugg(),dx=Object.keys(D.dx).filter(c=>D.dx[c]);p.sessions.push({d:new Date().toISOString().slice(0,10),area:D.area,loc:D.loc,nrs:D.nrs,dauer:D.dauer,text:D.text,fl:Q.filter(q=>D.fl[q[0]]).map(q=>q[1]),z:D.z,b:D.b,p:D.p,rf:(RF[D.area]||[]).filter((r,i)=>D.rf[i]),dx:dx.map(c=>SY[c]),dxText:D.dxText||dx.map(c=>SY[c]).join(", "),pts:Object.keys(D.sel).filter(c=>D.sel[c]).map(c=>({c,t:[...(m[c]||["Zusatz"])],s:D.sides[c]||"bds"})),note:D.note});store();D=nd();view="verlauf";render()}
+else if(a==="expj")$("#io").value=JSON.stringify(DB,null,1);
+else if(a==="expc")$("#io").value=csv();
+else if(a==="imp"){try{const x=JSON.parse($("#io").value);if(!Array.isArray(x.patients))throw 0;DB=x;store();cur=null;render()}catch(err){$("#io").value="Import fehlgeschlagen: kein gültiges JSON."}}});
+document.addEventListener("change",e=>{const t=e.target.closest("[data-c]");if(!t)return;const c=t.dataset.c,k=t.dataset.k,v=t.type==="checkbox"?t.checked:t.value;
+if(c==="area"){D.area=v;D.loc="";D.rf={};D.rfok=false;D.sel={};D.ex=[];$("#frm").innerHTML=form();upd()}
+else if(c==="rf"){D.rf[k]=v;if(!v)D.rfok=false;upd()}
+else if(c==="sf"){pt()[k]=v;store();upd()}
+else if(c==="dx"){D.dx[k]=v;if(v)ST[k].forEach(x=>D.sel[x]=true);upd()}
+else if(c==="side")D.sides[k]=v;
+else{D[c]=v;if(["loc","z","b","p"].includes(c))upd()}});
+document.addEventListener("input",e=>{const t=e.target.closest("[data-i]");if(t)D[t.dataset.i]=t.value});
+render();
+</script></body></html>
